@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  formatDateTime,
-  formatKRW,
-  getReceipt,
-  type ReceiptWithItems,
-} from "../../lib/api";
+import { formatDateTime, formatKRW } from "../../lib/api";
+import * as store from "../../lib/store";
 import DeleteButton from "./delete-button";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +12,7 @@ export default async function ReceiptDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const data: ReceiptWithItems | null = await getReceipt(id);
+  const data = await store.get(id);
   if (!data) notFound();
 
   const itemsTotal = data.items.reduce((s, it) => s + it.amount, 0);

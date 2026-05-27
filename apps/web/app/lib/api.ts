@@ -1,7 +1,3 @@
-export const API_URL = process.env.API_URL ?? "http://localhost:3001";
-export const PUBLIC_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
-
 export type Receipt = {
   id: string;
   merchant: string;
@@ -17,7 +13,6 @@ export type Receipt = {
 
 export type ReceiptItem = {
   id: string;
-  receiptId: string;
   name: string;
   quantity: number;
   unitPrice: number;
@@ -42,19 +37,6 @@ export type ExtractedReceipt = {
     amount?: number;
   }>;
 };
-
-export async function listReceipts(): Promise<Receipt[]> {
-  const res = await fetch(`${API_URL}/receipts`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`list ${res.status}`);
-  return res.json();
-}
-
-export async function getReceipt(id: string): Promise<ReceiptWithItems | null> {
-  const res = await fetch(`${API_URL}/receipts/${id}`, { cache: "no-store" });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`get ${res.status}`);
-  return res.json();
-}
 
 export function formatKRW(n: number): string {
   return new Intl.NumberFormat("ko-KR").format(n) + "원";

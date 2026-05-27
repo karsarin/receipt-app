@@ -10,97 +10,107 @@
 
 ## 스택
 
-- **Web** — Next.js 15 (App Router) · React 19 · Tailwind CSS
-- **API** — Hono on Node (`@hono/node-server`) · tsx watch (dev)
+- **Web + API** — Next.js 15 (App Router) · React 19 · Tailwind CSS
+  - 페이지(서버 컴포넌트)는 Drizzle 클라이언트를 직접 호출
+  - 클라이언트 컴포넌트는 `/api/receipts/*` Route Handlers로 호출
 - **OCR** — [Upstage Universal Information Extraction](https://console.upstage.ai/docs/capabilities/information-extraction) (`information-extract` 모델)
-- **저장소** — 로컬 JSON 파일 (`apps/api/data/receipts.json`)
+- **DB** — [Neon serverless Postgres](https://neon.tech/) + Drizzle ORM (`packages/db`)
 - **모노레포** — pnpm workspaces + Turborepo
-
-> 📁 `packages/db`에는 Drizzle + Neon Postgres 스키마가 남아 있지만 현재 비활성. Vercel 등 휘발성 환경으로 배포하면서 영구 저장이 필요해지면 이쪽으로 다시 전환 가능.
 
 ## 디렉토리
 
 ```
 apps/
-  web/         Next.js (port 3000) — 3개 화면
-  api/         Hono API (port 3001) — OCR + CRUD
-    data/      영수증 JSON 저장소 (.gitignore)
+  web/                         Next.js 풀스택 (port 3000)
+    app/
+      page.tsx                 대시보드
+      upload/page.tsx          업로드 + OCR
+      receipts/[id]/page.tsx   상세
+      api/receipts/            Route Handlers
+        ocr/route.ts           POST — Upstage 호출
+        route.ts               GET 목록 / POST 생성
+        [id]/route.ts          GET / PATCH / DELETE
+      lib/
+        store.ts               Drizzle/Neon CRUD (server-only)
+        upstage.ts             Upstage IE 호출 (server-only)
+        api.ts                 공유 타입 + 포맷 헬퍼
 packages/
-  db/          Drizzle 스키마 (현재 미사용, Neon 전환용 보관)
-images/        샘플 영수증 이미지 (테스트용 가짜 데이터)
+  db/                          Drizzle 스키마 + Neon 클라이언트
+images/                        샘플 영수증 이미지 (테스트용 가짜 데이터)
 ```
 
 ## 로컬 실행
 
-1. 의존성 설치
-   ```bash
-   pnpm install
-   ```
+### 1. 의존성 설치
+```bash
+pnpm install
+```
 
-2. `.env.example`을 `.env`로 복사 후 `UPSTAGE_API_KEY` 채우기
-   ```bash
-   cp .env.example .env
-   # UPSTAGE_API_KEY=up_xxxxxxxx  ← https://console.upstage.ai/ 에서 발급
-   ```
+### 2. 환경변수 설정
+`.env.example`을 `.env`로 복사 후 두 값을 채운다:
 
-3. 환경변수 로드해서 두 서버 동시 기동 (Git Bash / WSL 기준)
-   ```bash
-   set -a; source .env; set +a
-   pnpm dev
-   ```
-   - web: <http://localhost:3000>
-   - api: <http://localhost:3001>
+```bash
+cp .env.example .env
+```
 
-## 환경변수
+| 변수 | 어디서 발급 |
+| --- | --- |
+| `DATABASE_URL` | https://console.neon.tech/ → New Project → Connection string 복사 |
+| `UPSTAGE_API_KEY` | https://console.upstage.ai/ → API Keys |
 
-| 변수 | 용도 | 필수 |
-| --- | --- | --- |
-| `UPSTAGE_API_KEY` | Upstage IE 호출 | ✅ |
-| `WEB_ORIGIN` | API의 CORS allow origin (기본 `http://localhost:3000`) | |
-| `NEXT_PUBLIC_API_URL` | 브라우저에서 API 호출 (기본 `http://localhost:3001`) | 배포 시 ✅ |
+### 3. DB 스키마 적용
+```bash
+pnpm db:push
+```
+Neon 콘솔에서 `receipts`, `receipt_items` 테이블이 생성되었는지 확인.
 
-`DATABASE_URL`은 현재 사용되지 않음 (`packages/db` 비활성).
+### 4. 개발 서버 기동
+```bash
+pnpm dev
+```
+- <http://localhost:3000>
 
 ## API 엔드포인트
 
+전부 `/api/receipts` 아래의 Next.js Route Handlers.
+
 | Method | Path | 설명 |
 | --- | --- | --- |
-| GET | `/health` | liveness |
-| POST | `/receipts/ocr` | multipart `file` → Upstage IE → 구조화 영수증 JSON |
-| GET | `/receipts` | 목록 (품목 제외, txAt 내림차순) |
-| GET | `/receipts/:id` | 단건 (품목 포함) |
-| POST | `/receipts` | 생성 (`{ merchant, txAt, totalAmount, items[], ... }`) |
-| PATCH | `/receipts/:id` | 부분 수정 |
-| DELETE | `/receipts/:id` | 삭제 |
+| POST | `/api/receipts/ocr` | multipart `file` → Upstage IE → 구조화 영수증 JSON |
+| GET | `/api/receipts` | 목록 (품목 제외, txAt 내림차순) |
+| GET | `/api/receipts/:id` | 단건 (품목 포함) |
+| POST | `/api/receipts` | 생성 |
+| PATCH | `/api/receipts/:id` | 부분 수정 |
+| DELETE | `/api/receipts/:id` | 삭제 |
 
 ## 보안 주의 ⚠️
 
-- **`.env` 절대 커밋 금지.** `UPSTAGE_API_KEY`가 노출되면 즉시 Upstage 콘솔에서 회전(rotate). 공유는 `.env.example`로만.
-- **영수증 데이터는 PII.** `apps/api/data/receipts.json`에 매장명·일시·금액·카드 끝 4자리·OCR 원본까지 저장되며, `.gitignore`로 차단되어 있다. 이슈/PR에 첨부할 일이 있으면 `rawOcr` 필드와 `cardLast4` 마스킹 후 공유.
-- **스크린샷도 영수증 화면을 포함**할 수 있어 루트의 `dashboard-*.png`, `upload-*.png`, `detail-*.png` 패턴은 ignore 처리됨.
-- **`images/` 폴더**는 테스트용 가짜 영수증(고정된 카드번호·사업자번호 패턴). 실제 개인 영수증을 여기 두고 커밋하지 말 것.
+- **`.env` 절대 커밋 금지.** `UPSTAGE_API_KEY`/`DATABASE_URL`이 노출되면 즉시 회전(rotate). 공유는 `.env.example`로만.
+- **영수증 데이터는 PII** — 매장명·일시·금액·카드 끝 4자리·OCR 원본까지 포함. 이슈/PR에 첨부 시 `rawOcr`와 `cardLast4` 마스킹.
+- **스크린샷도 영수증 화면 포함 가능** — 루트의 `dashboard-*.png`, `upload-*.png`, `detail-*.png` 패턴은 `.gitignore` 처리됨.
+- **`images/` 폴더**는 테스트용 가짜 영수증 (고정 카드번호/사업자번호). 실제 개인 영수증은 두지 말 것.
 
-## GitHub 연동
+## Vercel 배포
 
-```bash
-git init
-git add .
-git status                    # ⚠️ .env, apps/api/data/ 가 목록에 없는지 한 번 더 확인
-git commit -m "Initial commit: receipt OCR app"
-git branch -M main
-git remote add origin git@github.com:<your-name>/receipt-app.git
-git push -u origin main
-```
+### 1. Neon DB 준비
+이미 로컬에서 `DATABASE_URL` 발급해 둔 상태라면 그대로 사용. Vercel용 별도 DB가 필요한 게 아니라 같은 Neon 인스턴스를 가리키면 된다.
 
-## Vercel 배포 (옵션)
+### 2. Vercel 프로젝트 생성
+- https://vercel.com/new
+- GitHub 레포 import
+- **Root Directory** = `apps/web` (중요)
+- Framework Preset: `Next.js` (자동 감지)
+- Build/Install 명령은 기본값 유지 (Vercel이 monorepo 자동 처리)
 
-기존 README 참조 — `web` / `api` 두 프로젝트를 같은 레포에 연결.
+### 3. 환경변수 설정
+Settings → Environment Variables에 둘 다 등록 (Production / Preview / Development 모두):
 
-| 항목 | web | api |
-| --- | --- | --- |
-| Root Directory | `apps/web` | `apps/api` |
-| Install | `cd ../.. && pnpm install --frozen-lockfile` | 동일 |
-| Build | `cd ../.. && pnpm turbo run build --filter=web...` | `--filter=api...` |
-| Include source files outside root | ON | ON |
+| Key | Value |
+| --- | --- |
+| `DATABASE_URL` | Neon connection string |
+| `UPSTAGE_API_KEY` | Upstage API 키 |
 
-⚠️ Vercel 함수는 휘발성 파일시스템이라 JSON 저장소가 유지되지 않음. 배포 시점에는 Neon 등 영구 DB로 전환 필요 (`packages/db` 스키마 재활성화).
+### 4. Deploy
+`main` 푸시 → 자동 빌드 → 배포.
+
+> Neon은 서버리스 친화적이라 Vercel Edge/Node 양쪽 모두에서 작동. 현재 API Routes는 `runtime = "nodejs"`로 고정 (multipart 업로드 처리를 위해).

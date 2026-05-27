@@ -1,10 +1,6 @@
 import Link from "next/link";
-import {
-  formatDateTime,
-  formatKRW,
-  listReceipts,
-  type Receipt,
-} from "./lib/api";
+import { formatDateTime, formatKRW, type Receipt } from "./lib/api";
+import * as store from "./lib/store";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +36,7 @@ export default async function DashboardPage() {
   let rows: Receipt[] = [];
   let error: string | null = null;
   try {
-    rows = await listReceipts();
+    rows = await store.list();
   } catch (e) {
     error = e instanceof Error ? e.message : String(e);
   }
@@ -62,10 +58,10 @@ export default async function DashboardPage() {
   if (error) {
     return (
       <div className="rounded border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-        <p className="font-semibold">API 연결 실패</p>
+        <p className="font-semibold">데이터 로드 실패</p>
         <p className="mt-1">{error}</p>
         <p className="mt-2 text-xs">
-          API 서버(http://localhost:3001)와 DATABASE_URL 환경변수를 확인하세요.
+          DATABASE_URL 환경변수와 Neon 연결 상태를 확인하세요.
         </p>
       </div>
     );

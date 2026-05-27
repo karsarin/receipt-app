@@ -25,8 +25,8 @@ yarn-error.log*
 .env.*.local
 !.env.example
 
-# Local data store — 실 영수증 PII (매장/금액/카드 끝4자리) 포함
-apps/api/data/
+# Local data store (legacy — apps/api was removed, kept ignore for safety)
+apps/api/
 
 # Test / verification artifacts (스크린샷이 영수증 이미지·내용을 포함할 수 있음)
 .playwright-mcp/

@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PUBLIC_API_URL } from "../../lib/api";
 
 export default function DeleteButton({ id }: { id: string }) {
   const router = useRouter();
@@ -12,7 +11,7 @@ export default function DeleteButton({ id }: { id: string }) {
     if (!confirm("이 영수증을 삭제할까요?")) return;
     setBusy(true);
     try {
-      const res = await fetch(`${PUBLIC_API_URL}/receipts/${id}`, {
+      const res = await fetch(`/api/receipts/${id}`, {
         method: "DELETE",
       });
       if (!res.ok) throw new Error(`삭제 실패: ${res.status}`);

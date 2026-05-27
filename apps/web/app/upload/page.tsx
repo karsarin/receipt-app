@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PUBLIC_API_URL, type ExtractedReceipt } from "../lib/api";
+import { type ExtractedReceipt } from "../lib/api";
 
 type FormItem = {
   name: string;
@@ -83,7 +83,7 @@ export default function UploadPage() {
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const res = await fetch(`${PUBLIC_API_URL}/receipts/ocr`, {
+      const res = await fetch(`/api/receipts/ocr`, {
         method: "POST",
         body: fd,
       });
@@ -109,7 +109,7 @@ export default function UploadPage() {
     setError(null);
     setPhase("saving");
     try {
-      const res = await fetch(`${PUBLIC_API_URL}/receipts`, {
+      const res = await fetch(`/api/receipts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
