@@ -1,10 +1,10 @@
 import { neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
+import ws from "ws";
 import * as schema from "./schema";
 
+// Node runtime (local dev + Vercel Functions) needs ws polyfill — browsers/edge have global WebSocket.
 if (typeof WebSocket === "undefined") {
-  // Local Node dev (Vercel runtime provides global WebSocket natively).
-  const ws = require("ws");
   neonConfig.webSocketConstructor = ws;
 }
 
