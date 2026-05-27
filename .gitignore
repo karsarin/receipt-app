@@ -1,0 +1,63 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment & secrets — NEVER commit (UPSTAGE_API_KEY, DATABASE_URL 등)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+!.env.example
+
+# Local data store — 실 영수증 PII (매장/금액/카드 끝4자리) 포함
+apps/api/data/
+
+# Test / verification artifacts (스크린샷이 영수증 이미지·내용을 포함할 수 있음)
+.playwright-mcp/
+playwright-report/
+test-results/
+screenshots/
+dashboard-*.png
+detail-*.png
+upload-*.png
+verify-*.png
+
+# MCP / 외부 도구 캐시
+.mcp-upstage/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+
+# Claude Code — 개인 권한 설정만 차단 (공유 가능한 settings.json은 commit OK)
+.claude/settings.local.json
+
+# Vercel
+.vercel
